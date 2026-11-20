@@ -1,12 +1,26 @@
 {
   "version": 2,
   "skills": {
+    "cinematic-gsap-lenis-motion-system": {
+      "source": "mengto/skills",
+      "commit": "3ec2dc0857d36e45d032d10063f62f2c773329a3",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/cinematic-gsap-lenis-motion-system/SKILL.md",
+      "computedHash": "fbb714a9d82c6d34bb27f20919773897c73c9ddb3744f032c9ea484ebbfd6102"
+    },
     "gsap-core": {
       "source": "greensock/gsap-skills",
       "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
       "sourceType": "github",
       "skillPath": "skills/gsap-core/SKILL.md",
       "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5"
+    },
+    "react-bits": {
+      "source": "Philotheephilix/reactbits.dev-skill",
+      "commit": "d02e4b346b9297c411235cb564b3b6179bff44b6",
+      "sourceType": "github",
+      "skillPath": "react-bits/SKILL.md",
+      "computedHash": "5f175665b574117d6402cd973368ef7f293ec5d0a63efc799123c68f78d37c76"
     }
   }
 }
