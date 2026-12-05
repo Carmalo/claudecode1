@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/inter-tight";
+
+/*
+ * TODO: cores oficiais do Grupo Ribadouro não confirmadas.
+ * Estes valores são provisórios. Troque apenas as variáveis abaixo.
+ */
+:root {
+  --paper: #f5f2ec;
+  --ink: #111a1f;
+  --muted: #5d676c;
+  --line: #d9d4ca;
+  --accent: #1d4e89;      /* TODO: cor principal da marca */
+  --accent-2: #b8862f;    /* TODO: cor secundária da marca */
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: #fff;
+  --color-ring: var(--accent);
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Inter Tight Variable", system-ui, sans-serif;
+}
+
+html { background: var(--paper); color: var(--ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+.font-display { font-variation-settings: "SOFT" 50, "WONK" 0; letter-spacing: -0.02em; }
+.eyebrow { font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.todo { display:inline-block; font: 600 .7rem/1.4 var(--font-sans); letter-spacing:.06em; text-transform:uppercase; color:#8a5a00; background:#fff3cf; border:1px dashed #c99a2e; padding:.35rem .6rem; border-radius:4px; }
+
+::selection { background: var(--accent); color: #fff; }
+
+@media (hover: hover) and (pointer: fine) {
+  .has-cursor, .has-cursor * { cursor: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
