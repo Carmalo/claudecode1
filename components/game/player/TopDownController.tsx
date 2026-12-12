@@ -10,6 +10,7 @@ import { enemies, playerState } from "@/lib/game/registry";
 import { useGameStore } from "@/lib/game/store";
 import { decayRecoil, recoil, requestReload, tryFire } from "@/lib/game/combat";
 import { playFootstep } from "@/lib/game/audio";
+import { touch } from "@/lib/game/touch";
 
 const VISIBLE_M = 60;
 const CAM_Y = 150;
@@ -80,11 +81,14 @@ export function TopDownController() {
     const k = keys.current;
 
     if (playing) {
-      const x = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
-      const z = (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0) - (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0);
-      if (x !== 0 || z !== 0) {
-        const len = Math.hypot(x, z);
-        const v = k.has("ShiftLeft") || k.has("ShiftRight") ? PLAYER.SPRINT : PLAYER.WALK;
+      const x =
+        (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0) + touch.move.x;
+      const z =
+        (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0) - (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - touch.move.y;
+      if (Math.abs(x) > 0.05 || Math.abs(z) > 0.05) {
+        const len = Math.max(1, Math.hypot(x, z));
+        const sprint = k.has("ShiftLeft") || k.has("ShiftRight") || Math.hypot(touch.move.x, touch.move.y) > 0.95;
+        const v = (sprint ? PLAYER.SPRINT : PLAYER.WALK) * Math.min(1, Math.hypot(x, z));
         pos.x += (x / len) * v * dt;
         pos.z += (z / len) * v * dt;
         collideCircle(pos, PLAYER.RADIUS);
@@ -112,10 +116,24 @@ export function TopDownController() {
     c.updateMatrixWorld();
 
     // aim: mouse ray vs plane at eye height
-    state.raycaster.setFromCamera(state.pointer, c);
-    if (state.raycaster.ray.intersectPlane(_plane, _aim)) {
+    let hasAim: boolean;
+    if (touch.enabled) {
+      // twin-stick: aim point ahead of the player along the right stick (screen up = -Z)
+      if (touch.aim.active) {
+        const l = Math.hypot(touch.aim.x, touch.aim.y) || 1;
+        _aim.set(pos.x + (touch.aim.x / l) * 14, PLAYER.HEIGHT, pos.z - (touch.aim.y / l) * 14);
+      } else {
+        _aim.set(pos.x - Math.sin(playerState.yaw) * 14, PLAYER.HEIGHT, pos.z - Math.cos(playerState.yaw) * 14);
+      }
+      hasAim = true;
+    } else {
+      state.raycaster.setFromCamera(state.pointer, c);
+      hasAim = state.raycaster.ray.intersectPlane(_plane, _aim) !== null;
+    }
+    if (hasAim) {
       // light aim assist toward a drone near the cursor
-      let best = AIM_ASSIST * AIM_ASSIST;
+      const assist = touch.enabled ? 6 : AIM_ASSIST;
+      let best = assist * assist;
       let tx = 0, ty = 0, tz = 0, found = false;
       for (const e of enemies.values()) {
         if (!e.alive) continue;
@@ -135,7 +153,7 @@ export function TopDownController() {
       if (dx * dx + dz * dz > 0.04) playerState.yaw = Math.atan2(-dx, -dz);
       if (reticle.current) reticle.current.position.set(_aim.x, 0.08, _aim.z);
 
-      if (playing && firing.current) {
+      if (playing && (firing.current || touch.fire)) {
         _origin.set(pos.x, found ? ty : ENEMY.HOVER, pos.z);
         _dir.set(ax - pos.x, found ? ty - _origin.y : 0, az - pos.z);
         if (_dir.lengthSq() < 1e-4) _dir.set(-Math.sin(playerState.yaw), 0, -Math.cos(playerState.yaw));

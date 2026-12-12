@@ -3,12 +3,19 @@
 import { useEffect, useState } from "react";
 import { useGameStore, type GameMode } from "@/lib/game/store";
 import type { QualityTier } from "@/lib/game/constants";
+import { touch } from "@/lib/game/touch";
 
 const QUALITIES: { id: QualityTier; label: string }[] = [
   { id: "high", label: "High" },
   { id: "medium", label: "Medium" },
   { id: "low", label: "Low" },
 ];
+
+const TOUCH_CONTROLS: Record<GameMode, string> = {
+  "3d": "Left thumb moves, drag the right side to look, hold Fire (drag it to aim), R reloads.",
+  "2d": "Left thumb moves, right thumb aims and fires, R reloads.",
+  vr: "Left thumbstick move, right thumbstick snap turn, right trigger fire, A reload.",
+};
 
 const CONTROLS: Record<GameMode, string> = {
   "3d": "WASD move, Shift sprint, mouse look, left click fire, R reload, Esc pause.",
@@ -17,6 +24,7 @@ const CONTROLS: Record<GameMode, string> = {
 };
 
 function lockPointer() {
+  if (touch.enabled) return;
   // Chromium rejects a re-lock shortly after Esc; the canvas click handler retries.
   void document.querySelector("canvas")?.requestPointerLock()?.catch(() => {});
 }
@@ -51,8 +59,8 @@ export function Menu() {
   };
 
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
-      <div className="w-full max-w-md border border-neutral-700 bg-neutral-950/90 p-6 text-neutral-200 shadow-2xl">
+    <div className="absolute inset-0 z-10 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-[2px]">
+      <div className="m-auto w-full max-w-md border border-neutral-700 bg-neutral-950/90 p-5 text-neutral-200 shadow-2xl sm:p-6">
         <h1 className="font-mono text-3xl font-bold uppercase tracking-[0.25em] text-neutral-50">Drone Siege</h1>
         <p className="mt-1 text-sm text-neutral-400">
           Hold the city. Armed drones are inbound, wave after wave.
@@ -145,7 +153,7 @@ export function Menu() {
           <div className="font-mono uppercase tracking-widest text-neutral-500">Controls</div>
           {(phase === "menu" ? (["3d", "2d", "vr"] as GameMode[]) : mode ? [mode] : []).map((m) => (
             <p key={m}>
-              <span className="font-mono text-neutral-300">{m === "vr" ? "VR" : m.toUpperCase()}</span> {CONTROLS[m]}
+              <span className="font-mono text-neutral-300">{m === "vr" ? "VR" : m.toUpperCase()}</span> {(touch.enabled ? TOUCH_CONTROLS : CONTROLS)[m]}
             </p>
           ))}
         </div>

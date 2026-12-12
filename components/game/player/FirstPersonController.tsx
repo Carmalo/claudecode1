@@ -10,8 +10,10 @@ import { useGameStore } from "@/lib/game/store";
 import { decayRecoil, recoil, requestReload, tryFire } from "@/lib/game/combat";
 import { playFootstep } from "@/lib/game/audio";
 import { WeaponModel } from "./WeaponModel";
+import { touch } from "@/lib/game/touch";
 
 const SENS = 0.0022;
+const TOUCH_SENS = 0.005;
 const PITCH_MAX = Math.PI / 2 - 0.05;
 const _dir = new Vector3();
 const _euler = new Euler(0, 0, 0, "YXZ");
@@ -118,11 +120,21 @@ export function FirstPersonController() {
     const k = keys.current;
     let moving = false;
     if (playing) {
-      const f = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
-      const r = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
-      if (f !== 0 || r !== 0) {
-        const len = Math.hypot(f, r);
-        const v = k.has("ShiftLeft") || k.has("ShiftRight") ? PLAYER.SPRINT : PLAYER.WALK;
+      if (touch.look.x !== 0 || touch.look.y !== 0) {
+        yaw.current -= touch.look.x * TOUCH_SENS;
+        pitch.current = MathUtils.clamp(pitch.current - touch.look.y * TOUCH_SENS, -PITCH_MAX, PITCH_MAX);
+        touch.look.x = touch.look.y = 0;
+      }
+      const f =
+        (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0) + touch.move.y;
+      const r =
+        (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0) + touch.move.x;
+      const stick = Math.hypot(touch.move.x, touch.move.y);
+      if (Math.abs(f) > 0.05 || Math.abs(r) > 0.05) {
+        // keys normalise to full speed; the stick is analog, and a full push sprints
+        const len = Math.max(1, Math.hypot(f, r));
+        const sprint = k.has("ShiftLeft") || k.has("ShiftRight") || stick > 0.95;
+        const v = (sprint ? PLAYER.SPRINT : PLAYER.WALK) * Math.min(1, Math.hypot(f, r));
         const sin = Math.sin(yaw.current);
         const cos = Math.cos(yaw.current);
         // forward = (-sin, -cos), right = (cos, -sin)
@@ -155,7 +167,7 @@ export function FirstPersonController() {
     _euler.set(pitch.current + recoil.pitch, yaw.current + recoil.yaw, bobX * 0.2);
     camera.quaternion.setFromEuler(_euler);
 
-    if (playing && firing.current) {
+    if (playing && (firing.current || touch.fire)) {
       camera.getWorldDirection(_dir);
       tryFire(camera.position, _dir, performance.now() / 1000);
     }

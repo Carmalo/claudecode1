@@ -76,7 +76,7 @@ export function Hud() {
         />
       )}
 
-      <div className="absolute left-4 top-4 text-right sm:left-auto sm:right-4">
+      <div className="absolute left-4 top-4 text-right sm:left-auto sm:right-4 pointer-coarse:left-auto pointer-coarse:right-4">
         <div className="text-xs uppercase tracking-widest text-neutral-400">Wave</div>
         <div className="text-3xl font-bold leading-none">{wave}</div>
         <div className="mt-2 text-xs uppercase tracking-widest text-neutral-400">Hostiles</div>
@@ -85,7 +85,7 @@ export function Hud() {
         <div className="text-xl leading-none">{score}</div>
       </div>
 
-      <div className="absolute bottom-4 left-4 w-56">
+      <div className="absolute bottom-4 left-4 w-56 pointer-coarse:bottom-auto pointer-coarse:top-4 pointer-coarse:w-40">
         <div className="mb-1 flex items-baseline justify-between text-xs uppercase tracking-widest text-neutral-400">
           <span>Health</span>
           <span className={`text-lg font-bold ${low ? "text-red-500" : "text-neutral-100"}`}>{Math.ceil(health)}</span>
@@ -98,7 +98,7 @@ export function Hud() {
         </div>
       </div>
 
-      <div className="absolute bottom-4 right-4 text-right">
+      <div className="absolute bottom-4 right-4 text-right pointer-coarse:bottom-auto pointer-coarse:left-4 pointer-coarse:right-auto pointer-coarse:top-16 pointer-coarse:text-left">
         <div className="text-xs uppercase tracking-widest text-neutral-400">Ammo</div>
         <div className={`text-3xl font-bold leading-none ${ammo === 0 ? "text-red-500" : ""}`}>
           {ammo} <span className="text-lg font-normal text-neutral-400">/ {reserve}</span>

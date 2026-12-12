@@ -17,6 +17,7 @@ import { TopDownController } from "./player/TopDownController";
 import { VRPlayer } from "./player/VRPlayer";
 import { Menu } from "./Menu";
 import { Hud } from "./Hud";
+import { TouchControls } from "./TouchControls";
 
 function ToneSetup({ useAgX }: { useAgX: boolean }) {
   const gl = useThree((s) => s.gl);
@@ -80,7 +81,7 @@ export function GameApp() {
   }, [mode]);
 
   return (
-    <div className="relative h-svh w-full overflow-hidden bg-black">
+    <div className="relative h-svh w-full touch-none select-none overflow-hidden bg-black">
       <Canvas
         // three 0.187 removed PCFSoftShadowMap; PCFShadowMap is now filtered soft
         shadows={q.shadows ? "percentage" : false}
@@ -106,6 +107,7 @@ export function GameApp() {
       </Canvas>
       <Menu />
       <Hud />
+      <TouchControls />
     </div>
   );
 }
