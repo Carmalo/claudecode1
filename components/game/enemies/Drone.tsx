@@ -34,6 +34,7 @@ export function Drone({ sim }: { sim: DroneSim }) {
   const tilt = useRef<Group>(null);
   const rotors = useRef<(Mesh | null)[]>([]);
   const eye = useRef<Mesh>(null);
+  const body = useRef<Mesh>(null);
   const tmp = useRef({ pitch: 0, roll: 0 });
 
   const mats = useMemo(() => {
@@ -97,18 +98,20 @@ export function Drone({ sim }: { sim: DroneSim }) {
     }
 
     const f = sim.flash > 0 ? Math.min(1, sim.flash / 0.12) : 0;
-    mats.body.emissive.setRGB(f, f, f);
-    mats.body.emissiveIntensity = f * 1.5;
-    if (eye.current) {
-      mats.eyeMat.emissiveIntensity = 3.5 + Math.sin(time * 6) * 1.2;
+    const bodyMat = body.current?.material as MeshPhysicalMaterial | undefined;
+    if (bodyMat) {
+      bodyMat.emissive.setRGB(f, f, f);
+      bodyMat.emissiveIntensity = f * 1.5;
     }
+    const eyeMat = eye.current?.material as MeshStandardMaterial | undefined;
+    if (eyeMat) eyeMat.emissiveIntensity = 3.5 + Math.sin(time * 6) * 1.2;
   });
 
   return (
     <group ref={root}>
       <group ref={tilt}>
         {/* central body */}
-        <mesh material={mats.body} castShadow receiveShadow scale={[1, 0.55, 1.35]}>
+        <mesh ref={body} material={mats.body} castShadow receiveShadow scale={[1, 0.55, 1.35]}>
           <sphereGeometry args={[0.3, 20, 14]} />
         </mesh>
         {/* top plate */}
