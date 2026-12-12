@@ -2,6 +2,7 @@
 
 import { PLAYER } from "@/lib/game/constants";
 import { useGameStore } from "@/lib/game/store";
+import { Radar } from "./Radar";
 
 const CSS = `
 @keyframes hud-hit { from { opacity: 1; transform: scale(1.25); } to { opacity: 0; transform: scale(0.9); } }
@@ -30,6 +31,10 @@ export function Hud() {
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] select-none font-mono text-neutral-100">
       <style>{CSS}</style>
+
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-coarse:bottom-auto pointer-coarse:top-16">
+        <Radar headingUp={mode === "3d"} />
+      </div>
 
       {lastDamageAt > 0 && (
         <div

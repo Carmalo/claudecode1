@@ -65,6 +65,12 @@ export function Menu() {
         <p className="mt-1 text-sm text-neutral-400">
           Hold the city. Armed drones are inbound, wave after wave.
         </p>
+        {phase === "menu" && (
+          <p className="mt-2 text-sm text-neutral-300">
+            Shoot down the hovering drones with red eyes before they wear you down. They hunt you through the streets: the
+            radar at the bottom shows where they are.
+          </p>
+        )}
 
         {phase === "gameover" && (
           <div className="mt-5 border border-red-900 bg-red-950/40 p-4 font-mono text-sm">

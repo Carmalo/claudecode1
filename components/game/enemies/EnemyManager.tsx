@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
-import { ENEMY, WAVES, WEAPON } from "@/lib/game/constants";
+import { CITY, CITY_HALF, ENEMY, WAVES, WEAPON } from "@/lib/game/constants";
 import { useGameStore, type GameState } from "@/lib/game/store";
 import { enemies, fx, playerState, type EnemyHandle } from "@/lib/game/registry";
 import { collideCircle, lineOfSight } from "@/lib/game/layout";
@@ -16,6 +16,61 @@ interface Ent {
   nextFire: number;
   side: number; // strafe direction
   hoverY: number;
+  losT: number; // seconds until the next line-of-sight check
+  sees: boolean;
+}
+
+// Road grid: drones without line of sight fly along streets, intersection to intersection.
+const PITCH = CITY.BLOCK + CITY.ROAD;
+const roadAt = (i: number) => -CITY_HALF + CITY.ROAD / 2 + i * PITCH;
+const nearestRoad = (v: number) => Math.max(0, Math.min(CITY.GRID, Math.round((v + CITY_HALF - CITY.ROAD / 2) / PITCH)));
+const onRoad = (v: number) => Math.abs(v - roadAt(nearestRoad(v))) < CITY.ROAD / 2 - 1;
+const _wp = new Vector3();
+const _probe = new Vector3();
+
+/** Spawn at a street intersection 40-90 m away that the player can't see; falls back to the ring-road spawns. */
+function pickStreetSpawn(eye: Vector3): Vector3 {
+  const pool: Vector3[] = [];
+  for (let i = 0; i <= CITY.GRID; i++) {
+    for (let j = 0; j <= CITY.GRID; j++) {
+      _probe.set(roadAt(i), ENEMY.HOVER + 6, roadAt(j));
+      const d = Math.hypot(_probe.x - eye.x, _probe.z - eye.z);
+      if (d >= 40 && d <= 90 && !lineOfSight(_probe, eye)) pool.push(_probe.clone());
+    }
+  }
+  if (pool.length > 0) return pool[Math.floor(Math.random() * pool.length)];
+  return pickSpawn(Math.random, playerState.position);
+}
+
+/** Next point to fly to along the streets toward (tx, tz). */
+function streetWaypoint(x: number, z: number, tx: number, tz: number, out: Vector3) {
+  const ci = nearestRoad(x), cj = nearestRoad(z);
+  const ti = nearestRoad(tx), tj = nearestRoad(tz);
+  const rx = roadAt(ci), rz = roadAt(cj);
+  const inX = onRoad(x), inZ = onRoad(z);
+  if (!inX && !inZ) {
+    // off the grid somehow: go to the nearest intersection
+    return out.set(rx, 0, rz);
+  }
+  if (inX && inZ) {
+    // at an intersection: step one block toward the target, along the axis with more to go
+    if (ci === ti && cj === tj) return out.set(tx, 0, tz);
+    const di = ti - ci, dj = tj - cj;
+    if (Math.abs(di) >= Math.abs(dj)) return out.set(roadAt(ci + Math.sign(di)), 0, rz);
+    return out.set(rx, 0, roadAt(cj + Math.sign(dj)));
+  }
+  // on a street between intersections: head for the end closer to the target's road (fixed index, so no flip-flopping)
+  if (inX && !inZ) {
+    const u = (z + CITY_HALF - CITY.ROAD / 2) / PITCH;
+    const j = tj > u ? Math.ceil(u) : Math.floor(u);
+    return out.set(rx, 0, roadAt(Math.max(0, Math.min(CITY.GRID, j))));
+  }
+  if (inZ && !inX) {
+    const u = (x + CITY_HALF - CITY.ROAD / 2) / PITCH;
+    const i = ti > u ? Math.ceil(u) : Math.floor(u);
+    return out.set(roadAt(Math.max(0, Math.min(CITY.GRID, i))), 0, rz);
+  }
+  return out.set(rx, 0, rz);
 }
 
 const _to = new Vector3();
@@ -30,14 +85,30 @@ function stepDrone(e: Ent, list: Ent[], time: number, dt: number, store: GameSta
     const dist = _to.length() || 1e-3;
     _to.divideScalar(dist);
 
-    let radial = 0;
-    if (dist > 25) radial = 1;
-    else if (dist < 10) radial = -1;
-    let vx = _to.x * radial * ENEMY.SPEED;
-    let vz = _to.z * radial * ENEMY.SPEED;
-    // strafe around the player
-    vx += -_to.z * e.side * ENEMY.SPEED * 0.35;
-    vz += _to.x * e.side * ENEMY.SPEED * 0.35;
+    e.losT -= dt;
+    if (e.losT <= 0) {
+      e.losT = 0.25;
+      e.sees = lineOfSight(sim.position, eye);
+    }
+    let vx: number, vz: number;
+    if (e.sees) {
+      let radial = 0;
+      if (dist > 25) radial = 1;
+      else if (dist < 10) radial = -1;
+      vx = _to.x * radial * ENEMY.SPEED;
+      vz = _to.z * radial * ENEMY.SPEED;
+      // strafe around the player
+      vx += -_to.z * e.side * ENEMY.SPEED * 0.35;
+      vz += _to.x * e.side * ENEMY.SPEED * 0.35;
+    } else {
+      // no line of sight: hunt the player down the streets, faster than when engaging
+      streetWaypoint(sim.position.x, sim.position.z, eye.x, eye.z, _wp);
+      const wx = _wp.x - sim.position.x, wz = _wp.z - sim.position.z;
+      const wl = Math.hypot(wx, wz) || 1;
+      const v = ENEMY.SPEED * 3;
+      vx = (wx / wl) * v;
+      vz = (wz / wl) * v;
+    }
     // separation
     for (const o of list) {
       if (o === e) continue;
@@ -116,7 +187,7 @@ function Manager() {
 
   const spawn = () => {
     const s = st.current;
-    const p = pickSpawn(Math.random, playerState.position);
+    const p = pickStreetSpawn(playerState.eye);
     const id = s.nextId++;
     const sim: DroneSim = {
       id,
@@ -133,6 +204,8 @@ function Manager() {
       nextFire: s.time + 1 + Math.random() * ENEMY.FIRE_INTERVAL,
       side: Math.random() < 0.5 ? -1 : 1,
       hoverY: ENEMY.HOVER + (id % 3) * 1.2,
+      losT: 0,
+      sees: false,
     };
     const handle: EnemyHandle = {
       id,
