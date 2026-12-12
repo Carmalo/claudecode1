@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumen Drift — a voyage through five living 3D worlds</title>
+  <meta name="description" content="Scroll through five interactive WebGL worlds: a living galaxy, a gravity lab, a liquid sculpture, a neon city and a playable synth.">
+  <meta name="claude:search" content="Lumen Drift is a long-scroll interactive 3D voyage built with WebGL. The camera flies through five worlds: a galaxy of particles you can push and burst, a gravity lab where you throw shapes, a liquid shader sculpture with live controls, a neon city you can steer, and a synth whose notes make the scene pulse. It runs on phones and desktop and hides a secret warp jump.">
+  <meta name="theme-color" content="#04050c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+</head>
+<body>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="cursor-trail" aria-hidden="true"></canvas>
+
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-inner">
+      <p class="loader-brand">Lumen Drift</p>
+      <div class="loader-bar"><span id="loader-fill"></span></div>
+      <p class="loader-meta"><span id="loader-label">Charging the engines</span> <span id="loader-pct">0%</span></p>
+    </div>
+  </div>
+
+  <header id="nav">
+    <a class="brand" href="#hero" id="brand">Lumen Drift</a>
+    <nav class="nav-links" aria-label="Worlds">
+      <a href="#hero" data-nav="hero">Nebula</a>
+      <a href="#lab" data-nav="lab">Gravity Lab</a>
+      <a href="#sculpt" data-nav="sculpt">Sculpture</a>
+      <a href="#city" data-nav="city">Neon Grid</a>
+      <a href="#sound" data-nav="sound">Resonance</a>
+    </nav>
+    <div class="nav-tools">
+      <button type="button" id="btn-sound" class="chip" aria-pressed="false">Sound off</button>
+      <button type="button" id="btn-quality" class="chip">High</button>
+      <span id="fps" class="fps" aria-label="Frames per second">-- fps</span>
+    </div>
+  </header>
+
+  <main id="worlds">
+    <section id="hero" class="world" data-section="hero">
+      <div class="world-pin">
+        <div class="stage" data-stage></div>
+        <div class="world-copy">
+          <h1>A galaxy that answers your hand.</h1>
+          <p>Sixty thousand stars hold a shape until you touch them. Move to stir the dust, click to tear it open.</p>
+        </div>
+        <div class="controls" data-controls></div>
+      </div>
+    </section>
+
+    <section id="lab" class="world" data-section="lab">
+      <div class="world-pin">
+        <div class="stage" data-stage></div>
+        <div class="world-copy">
+          <h2>Gravity Lab</h2>
+          <p>Grab anything and throw it. Tap empty space to make more. Then switch gravity off and watch it drift.</p>
+        </div>
+        <div class="controls" data-controls></div>
+      </div>
+    </section>
+
+    <section id="sculpt" class="world" data-section="sculpt">
+      <div class="world-pin">
+        <div class="stage" data-stage></div>
+        <div class="world-copy">
+          <h2>Liquid Sculpture</h2>
+          <p>A form made of pure math. Bend it, color it, break it, or roll the dice and let it surprise you.</p>
+        </div>
+        <div class="controls" data-controls></div>
+      </div>
+    </section>
+
+    <section id="city" class="world" data-section="city">
+      <div class="world-pin">
+        <div class="stage" data-stage></div>
+        <div class="world-copy">
+          <h2>Neon Grid</h2>
+          <p>A city that never ends. Drag or tilt to steer between the towers, and flip the sky from dusk to midnight.</p>
+        </div>
+        <div class="controls" data-controls></div>
+      </div>
+    </section>
+
+    <section id="sound" class="world" data-section="sound">
+      <div class="world-pin">
+        <div class="stage" data-stage></div>
+        <div class="world-copy">
+          <h2>Resonance</h2>
+          <p>Every pad is a note and every note moves the room. Play a phrase, loop it, and build on top.</p>
+        </div>
+        <div class="controls" data-controls></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer">
+    <p class="footer-title">End of the voyage. For now.</p>
+    <p class="footer-note">Built from code alone: no images, no models, no recordings. Some say that typing a certain four-letter word bends space.</p>
+    <a href="#hero" class="chip">Back to the start</a>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
