@@ -63,6 +63,7 @@ export function Drone({ sim }: { sim: DroneSim }) {
     return { body, carbon, motor, barrel, disc, eyeMat };
   }, []);
 
+  const matsRef = useRef(mats);
   const geo = useMemo(() => ({ disc: new CylinderGeometry(0.34, 0.34, 0.006, 24, 1) }), []);
 
   useEffect(
@@ -74,6 +75,7 @@ export function Drone({ sim }: { sim: DroneSim }) {
   );
 
   useFrame((state, delta) => {
+    const m = matsRef.current;
     const g = root.current;
     const t = tilt.current;
     if (!g || !t) return;
@@ -97,10 +99,10 @@ export function Drone({ sim }: { sim: DroneSim }) {
     }
 
     const f = sim.flash > 0 ? Math.min(1, sim.flash / 0.12) : 0;
-    mats.body.emissive.setRGB(f, f, f);
-    mats.body.emissiveIntensity = f * 1.5;
+    m.body.emissive.setRGB(f, f, f);
+    m.body.emissiveIntensity = f * 1.5;
     if (eye.current) {
-      mats.eyeMat.emissiveIntensity = 3.5 + Math.sin(time * 6) * 1.2;
+      m.eyeMat.emissiveIntensity = 3.5 + Math.sin(time * 6) * 1.2;
     }
   });
 

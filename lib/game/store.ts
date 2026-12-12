@@ -30,6 +30,7 @@ export interface GameState {
   registerHit: () => void;
   addKill: (points: number) => void;
   setWave: (n: number) => void;
+  addReserve: (n: number, cap?: number) => void;
   setEnemiesAlive: (n: number) => void;
 }
 
@@ -65,7 +66,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       lastDamageAt: 0,
     })),
   setPhase: (phase) => set({ phase }),
-  toMenu: () => set({ phase: "menu", mode: null, reloading: false }),
+  toMenu: () => set((s) => ({ phase: "menu", mode: null, reloading: false, runId: s.runId + 1 })),
   setQuality: (quality) => set({ quality }),
   damagePlayer: (n) => {
     if (get().phase !== "playing") return;
@@ -87,5 +88,6 @@ export const useGameStore = create<GameState>()((set, get) => ({
   registerHit: () => set({ lastHitAt: performance.now() }),
   addKill: (points) => set((s) => ({ score: s.score + points, kills: s.kills + 1 })),
   setWave: (wave) => set({ wave }),
+  addReserve: (n, cap = 240) => set((s) => ({ reserve: Math.min(cap, s.reserve + n) })),
   setEnemiesAlive: (enemiesAlive) => set({ enemiesAlive }),
 }));

@@ -36,7 +36,7 @@ export function GameApp() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-black">
       <Canvas
-        shadows={QUALITY[q].shadows}
+        shadows={QUALITY[q].shadows ? "percentage" : false}
         dpr={QUALITY[q].dpr}
         gl={{ toneMapping: AgXToneMapping, antialias: true }}
         camera={{ fov: 70, near: 0.05, far: 1200 }}

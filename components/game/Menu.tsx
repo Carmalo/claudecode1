@@ -18,6 +18,7 @@ export function Menu() {
   const setQuality = useGameStore((s) => s.setQuality)
   const startGame = useGameStore((s) => s.startGame)
   const [vrOk, setVrOk] = useState(false)
+  const [msg, setMsg] = useState("")
 
   useEffect(() => {
     const xr = navigator.xr
@@ -25,12 +26,38 @@ export function Menu() {
     xr.isSessionSupported("immersive-vr").then(setVrOk, () => setVrOk(false))
   }, [])
 
+  // leaving the headset (or the OS ending the session) must not leave the flat view running
+  useEffect(
+    () =>
+      xrStore.onSessionEnd(() => {
+        const st = useGameStore.getState()
+        if (st.mode === "vr") st.toMenu()
+      }),
+    [],
+  )
+
   if (phase !== "menu") return null
 
-  const start = (mode: GameMode) => {
+  const start = async (mode: GameMode) => {
     resumeAudio()
+    setMsg("")
+    if (mode === "vr") {
+      let session: XRSession | undefined
+      try {
+        session = await xrStore.enterVR()
+      } catch {
+        session = undefined
+      }
+      if (!session) {
+        setMsg("Could not start VR")
+        return
+      }
+      startGame("vr")
+      return
+    }
     startGame(mode)
-    if (mode === "vr") void xrStore.enterVR().catch(() => {})
+    // 3D needs a user gesture on the canvas for pointer lock: wait in the paused overlay
+    if (mode === "3d") useGameStore.getState().setPhase("paused")
   }
 
   const btn =
@@ -49,6 +76,7 @@ export function Menu() {
           {vrOk ? "VR" : "VR not supported"}
         </button>
       </div>
+      {msg && <p className="font-mono text-sm tracking-widest text-red-400">{msg}</p>}
       <label className="flex items-center gap-3 font-mono text-sm tracking-widest text-neutral-300">
         QUALITY
         <select

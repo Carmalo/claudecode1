@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
 import { Plane, Raycaster, Vector2, Vector3 } from "three";
 import type { Group } from "three";
-import { PLAYER } from "@/lib/game/constants";
+import { ENEMY, PLAYER } from "@/lib/game/constants";
 import { useGameStore } from "@/lib/game/store";
 import { playerState } from "@/lib/game/registry";
 import { collideCircle } from "@/lib/game/layout";
@@ -25,6 +25,7 @@ const _muzzle = new Vector3();
 
 export function TopDownController() {
   const gl = useThree((s) => s.gl);
+
   const player = useRef<Group>(null);
   const keys = useRef<Record<string, boolean>>({});
   const firing = useRef(false);
@@ -101,8 +102,8 @@ export function TopDownController() {
     const p = playerState.position;
     playerState.eye.set(p.x, AIM_Y, p.z);
 
-    // camera follows with slight tilt
-    cam.position.set(p.x + 18, 40, p.z + 26);
+    // camera follows from high above with ~85 degree pitch (keeps streets visible between tall roofs)
+    cam.position.set(p.x, 150, p.z + 13);
     cam.lookAt(p.x, 0, p.z);
 
     _ndc.set(pointer.current.x, pointer.current.y);
@@ -118,8 +119,9 @@ export function TopDownController() {
 
     if (firing.current) {
       _dir.set(Math.sin(aim.current), 0, Math.cos(aim.current));
-      _origin.set(p.x, AIM_Y, p.z);
-      _muzzle.copy(_origin).addScaledVector(_dir, 1.1);
+      // hit-test ray runs at drone hover height; the tracer still starts at the chest-high muzzle
+      _origin.set(p.x, ENEMY.HOVER, p.z);
+      _muzzle.set(p.x, AIM_Y, p.z).addScaledVector(_dir, 1.1);
       tryFire(_origin, _dir, _muzzle);
     }
     recoil.pitch = recoil.yaw = 0;
@@ -127,15 +129,24 @@ export function TopDownController() {
 
   return (
     <>
-      <OrthographicCamera makeDefault zoom={16} near={-200} far={400} position={[18, 40, 26]} />
+      <OrthographicCamera makeDefault zoom={11} near={-200} far={500} position={[0, 150, 13]} />
       <group ref={player}>
         <mesh castShadow position={[0, 0.9, 0]}>
           <capsuleGeometry args={[PLAYER.RADIUS, 0.9, 6, 12]} />
-          <meshStandardMaterial color="#3c4a3a" roughness={0.8} />
+          <meshStandardMaterial color="#6f8f66" emissive="#2d5a2a" emissiveIntensity={0.6} roughness={0.8} />
         </mesh>
         <mesh castShadow position={[0, 1.6, 0]}>
           <sphereGeometry args={[0.2, 12, 12]} />
           <meshStandardMaterial color="#222" roughness={0.6} />
+        </mesh>
+        {/* always-on-top marker: ring around the player and an aim arrow along the facing direction (-z local) */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, 0]} renderOrder={999}>
+          <ringGeometry args={[1.3, 1.7, 32]} />
+          <meshBasicMaterial color="#5dff7a" transparent opacity={0.9} depthTest={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, -3]} renderOrder={999}>
+          <coneGeometry args={[0.9, 2, 3]} />
+          <meshBasicMaterial color="#ffe14a" transparent opacity={0.95} depthTest={false} />
         </mesh>
         <group position={[0.25, 1.1, 0]}>
           <WeaponModel viewmodel={false} />

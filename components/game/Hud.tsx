@@ -6,20 +6,20 @@ import { PLAYER } from "@/lib/game/constants"
 import { resumeAudio } from "@/lib/game/audio"
 
 function useRecent(ts: number, ms: number) {
-  const [on, setOn] = useState(false)
+  const [expired, setExpired] = useState(0)
   useEffect(() => {
     if (!ts) return
-    setOn(true)
-    const id = setTimeout(() => setOn(false), ms)
+    const id = setTimeout(() => setExpired(ts), ms)
     return () => clearTimeout(id)
   }, [ts, ms])
-  return on
+  return ts !== 0 && expired !== ts
 }
 
 export function Hud() {
   const s = useGameStore()
   const hit = useRecent(s.lastHitAt, 150)
   const hurt = useRecent(s.lastDamageAt, 400)
+  const [retry, setRetry] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -35,11 +35,16 @@ export function Hud() {
 
   const resume = () => {
     resumeAudio()
-    s.setPhase("playing")
     if (s.mode === "3d") {
+      // FirstPersonController's onLock switches to "playing" once the lock is granted
+      setRetry(false)
       try {
-        void Promise.resolve(document.querySelector("canvas")?.requestPointerLock()).catch(() => {})
-      } catch {}
+        Promise.resolve(document.querySelector("canvas")?.requestPointerLock()).catch(() => setRetry(true))
+      } catch {
+        setRetry(true)
+      }
+    } else {
+      s.setPhase("playing")
     }
   }
 
@@ -88,7 +93,7 @@ export function Hud() {
           onClick={resume}
         >
           <div className="text-4xl tracking-[0.3em]">PAUSED</div>
-          <div className="text-sm tracking-widest text-neutral-300">Click to resume</div>
+          <div className="text-sm tracking-widest text-neutral-300">{retry ? "Click again" : "Click to resume"}</div>
           <button
             className={btn}
             onClick={(e) => {

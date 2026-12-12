@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { Environment, Lightformer, Sky } from "@react-three/drei";
-import { Color, Vector3 } from "three";
+import { Vector3 } from "three";
 import type { DirectionalLight } from "three";
 import { QUALITY } from "@/lib/game/constants";
 import type { QualityTier } from "@/lib/game/constants";
+import { useGameStore } from "@/lib/game/store";
 import { playerState } from "@/lib/game/registry";
 import { Buildings } from "./Buildings";
 import { Streets } from "./Streets";
@@ -20,9 +21,9 @@ const SHADOW_EXTENT = 70;
 
 export function World({ quality }: { quality: QualityTier }) {
   const q = QUALITY[quality];
+  // fog is tuned for eye level; the 2D camera sits ~150 m up and would be washed out by it
+  const topDown = useGameStore((s) => s.mode === "2d");
   const light = useRef<DirectionalLight>(null);
-  const scene = useThree((s) => s.scene);
-  if (!(scene.background instanceof Color)) scene.background = new Color(FOG);
 
   useFrame(() => {
     const l = light.current;
@@ -38,7 +39,8 @@ export function World({ quality }: { quality: QualityTier }) {
 
   return (
     <>
-      <fogExp2 attach="fog" args={[FOG, 0.0065]} />
+      <color attach="background" args={[FOG]} />
+      <fogExp2 attach="fog" args={[FOG, topDown ? 0 : 0.0065]} />
       <Sky distance={1000} sunPosition={SUN_DIR.clone().multiplyScalar(400).toArray()} turbidity={9} rayleigh={1.6} mieCoefficient={0.012} mieDirectionalG={0.85} />
       <hemisphereLight args={["#a9bdd6", "#4d4538", 0.55]} />
       <directionalLight

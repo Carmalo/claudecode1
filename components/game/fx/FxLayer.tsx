@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   AdditiveBlending,
@@ -45,8 +45,7 @@ export function FxLayer() {
   const light = useRef<PointLight>(null);
   const flash = useRef<Mesh>(null);
 
-  const state = useMemo(
-    () => ({
+  const [initial] = useState(() => ({
       decalIdx: 0,
       decalAge: new Float32Array(DECALS).fill(Infinity),
       decalPos: Array.from({ length: DECALS }, () => new Vector3()),
@@ -69,9 +68,9 @@ export function FxLayer() {
       lightT: 0,
       lightPeak: 0,
       flashT: 0,
-    }),
-    [],
-  );
+  }));
+  const stateRef = useRef(initial);
+  const state = initial;
 
   useEffect(() => {
     const spawn = (
@@ -165,6 +164,7 @@ export function FxLayer() {
   }, [runId, state]);
 
   useFrame((_, rawDt) => {
+    const state = stateRef.current;
     const dt = Math.min(rawDt, 0.05);
     const d = decals.current;
     if (d) {

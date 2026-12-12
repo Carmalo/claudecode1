@@ -129,6 +129,9 @@ export function EnemyManager() {
         r.spawned = 0;
         r.spawnTimer = 1;
         st.setWave(r.wave + 1);
+        st.addReserve(60);
+        st.setEnemiesAlive(waveSize(r.wave + 1));
+        r.lastAlive = -1;
       }
     } else if (r.spawned < quota && sims.current.size < WAVES.MAX_ALIVE) {
       r.spawnTimer -= dt;
